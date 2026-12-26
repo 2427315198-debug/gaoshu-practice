@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>高数通 · 高等数学上册期末练习</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="questions.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#home" aria-label="高数通首页">
+        <svg viewBox="0 0 38 38" aria-hidden="true">
+          <defs><linearGradient id="logo" x2=".75" y2="1"><stop stop-color="#49afff"/><stop offset="1" stop-color="#0062ed"/></linearGradient></defs>
+          <rect width="38" height="38" rx="11" fill="url(#logo)"/>
+          <path d="M6 24Q13 24 18 14T31 10M8 29Q16 31 20 19T32 15" fill="none" stroke="white" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>高数通
+      </a>
+      <nav aria-label="主导航">
+        <a href="#home">首页</a>
+        <a href="#chapters">章节训练</a>
+        <a href="#mistakes">错题本</a>
+        <a href="#stats">学习统计</a>
+      </nav>
+      <button class="shuffle" data-start="random"><span data-icon="shuffle"></span>随机刷题</button>
+    </div>
+  </header>
+  <main>
+    <div id="home">
+      <section class="hero">
+        <svg id="surface" viewBox="0 0 900 450" preserveAspectRatio="none" aria-hidden="true"></svg>
+        <div class="wrap intro">
+          <div class="eyebrow"><span data-icon="cap"></span>高等数学（上册）<i></i>期末复习</div>
+          <h1>让高数，<span>简单一点。</span></h1>
+          <p>精选期末重点题，配合解题提示与分步解析。</p>
+          <div class="actions">
+            <button id="begin" class="primary" data-start="all"><span>开始刷题</span><span data-icon="arrow"></span></button>
+            <a class="link" href="#chapters">选择章节<span data-icon="down"></span></a>
+          </div>
+        </div>
+      </section>
+      <div class="wrap">
+        <section id="overview" aria-label="学习概览"></section>
+        <section id="chapters">
+          <div class="heading">
+            <h2>章节训练</h2>
+            <div class="filters" aria-label="筛选章节" role="group">
+              <button data-filter="all" aria-pressed="true">全部</button>
+              <button data-filter="todo" aria-pressed="false">未完成</button>
+              <button data-filter="done" aria-pressed="false">已完成</button>
+            </div>
+          </div>
+          <div id="cards"></div>
+        </section>
+      </div>
+    </div>
+    <section id="panel" class="wrap" hidden tabindex="-1"></section>
+    <p id="warning" hidden role="status">当前浏览器无法保存进度，关闭页面后记录会丢失。</p>
+    <noscript>请开启浏览器的 JavaScript 功能以加载题目。</noscript>
+  </main>
+  <footer class="wrap">高数通<span>·</span>高等数学上册</footer>
+</body>
+</html>
