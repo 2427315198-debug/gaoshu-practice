@@ -336,16 +336,16 @@ function sameValue(raw,answer) {
   const value=ratio(raw), expected=ratio(answer);
   return !!(value && expected && value[0]*expected[1]===value[1]*expected[0]);
 }
-function answerArea(q) {
+function answerArea(q, view) {
   if (subjective(q)) return `<label class="work-label" for="draft">${q.type==="fill"?"表达式填空 · 对照答案自评":"我的解题过程"}</label>
     <textarea id="draft" rows="4" placeholder="在这里写下思路，或在纸上作答后查看解析。"></textarea>
     <small class="guidance">对照参考步骤后自评。草稿仅保留到本题结束。</small>`;
   if (q.type==="fill") return `<div class="blanks">${q.blanks.map(({label},i)=>`
-    <label>${label}<input type="text" autocomplete="off" maxlength="64" data-blank="${i}" placeholder="输入数值或分数"></label>`).join("")}</div>
+    <label class="quiz-label">${view?.labels?.[i] ?? label}<input type="text" autocomplete="off" maxlength="64" data-blank="${i}" placeholder="输入数值或分数"></label>`).join("")}</div>
     <small class="guidance">支持整数、有限小数和等值分数，例如 3/4。所有空都答对才计为正确。</small>
     <p id="input-error" role="alert" hidden></p>`;
   return `<div class="options" role="group" aria-label="选择一个答案">
-    ${q.options.map((value,i)=>`<button data-pick="${i}" aria-pressed="${i===session.selection}"><b>${letters[i]}</b>${value}</button>`).join("")}
+    ${(view?.options ?? q.options).map((value,i)=>`<button data-pick="${i}" aria-pressed="${i===session.selection}"><b>${letters[i]}</b>${value}</button>`).join("")}
     </div>`;
 }
 function ready(q) {
@@ -353,27 +353,33 @@ function ready(q) {
   if (q.type==="fill") return q.blanks.every((_,i)=>session.values[i]?.trim());
   return session.selection!==null;
 }
-// 解析里的纯文本指数使用上标。题干和选项中的 MathML 保持原样。
-function formatExplanation(text) {
-  return text.replace(/\^\(([^()]+(?:\([^()]+\))?)\)|\^([a-z])/g,
-    (_,group,letter) => `<sup>${group || letter}</sup>`);
+// 排版只影响展示。题库、判分和收藏均始终引用原题对象。
+function viewFor(q) {
+  try {
+    return textbookLayout(q);
+  } catch (err) {
+    console.warn("公式暂用原题显示",q.id,err);
+    return undefined;
+  }
 }
 function renderQuestion() {
   const {list,title,index,back,graded} = session;
   const q = current();
+  const view = viewFor(q);
+  const formula = view?.formula ?? q.formula;
   show(`<div class="between">${back}<span>${title}</span></div>
-    <div class="sheet quiz">
+    <div class="sheet quiz${view ? " textbook" : ""}" data-question="${q.id}">
       <div class="between"><b>第 ${index+1} / ${list.length} 题</b><span>${typeNames[typeOf(q)]} · ${q.level}</span></div>
       ${meter(index+Number(graded),list.length)}
       <div class="between question-head"><p class="topic">${sourceLabel(q)} · 第 ${q.chapter} 章 / ${q.topic}</p>${star(q)}</div>
-      <h2>${q.prompt}</h2>
-      ${q.formula ? `<div class="formula" tabindex="0" aria-label="题目公式">${q.formula}</div>` : ""}
-      ${answerArea(q)}
+      <h2>${view?.prompt ?? q.prompt}</h2>
+      ${formula ? `<div class="formula" tabindex="0" aria-label="题目公式">${formula}</div>` : ""}
+      ${answerArea(q, view)}
       <div id="controls" class="between">
         <button class="link" id="hint" aria-expanded="false" aria-controls="clue">${icon("bulb")}解题提示</button>
         <button class="primary" id="grade" ${ready(q)?"":"disabled"}>${subjective(q)?"查看参考解答":"提交答案"}</button>
       </div>
-      <p id="clue" hidden>${formatExplanation(q.hint)}</p><div id="feedback" aria-live="polite"></div>
+      <p id="clue" hidden>${view?.hint ?? q.hint}</p><div id="feedback" aria-live="polite"></div>
     </div>`);
   document.querySelectorAll("[data-blank]").forEach((field,i)=>field.value=session.values[i]||"");
   if ($("#draft")) $("#draft").value=session.draft;
@@ -436,16 +442,18 @@ function subjectiveControls() {
     </section>`;
 }
 function feedback(q) {
+  const view = viewFor(q);
   const {selection,index,list,graded}=session;
   $("#controls").hidden=$("#clue").hidden=true;
   $(".quiz .meter i").style.width=(index+Number(graded))*100/list.length+"%";
   let result;
   if (subjective(q)) {
     $("#draft").readOnly=true;
-    result=`<div class="result neutral">参考结论　${formatExplanation(q.result)}</div>`;
+    result=view?.result ? `<div class="result neutral math-answer"><b>参考结论</b>${view.result}</div>`
+      : `<div class="result neutral">参考结论　${q.result}</div>`;
   } else {
     const right=isCorrect(q);
-    const answer=q.type==="fill"?q.blanks.map(b=>b.label+" = "+b.answer).join("，"):letters[q.answer];
+    const answer=q.type==="fill"?q.blanks.map((b,i)=>`<span class="blank-result">${view?.labels?.[i] ?? b.label} = ${view?.answers?.[i] ?? b.answer}</span>`).join("，"):letters[q.answer];
     document.querySelectorAll("[data-pick]").forEach((b,i)=>{
       b.disabled=true;
       if (i===q.answer) b.classList.add("correct");
@@ -461,10 +469,13 @@ function feedback(q) {
     result=`<div class="result ${right?"correct":"incorrect"}">
       ${icon(right?"check":"close")}<span>${right?"回答正确":"回答错误，已加入错题本"} · 正确答案 ${answer}</span></div>`;
   }
+  const steps = view?.steps ?? q.steps;
+  const verification = view?.verification ?? q.verification;
+  const note = view?.note ?? q.note;
   $("#feedback").innerHTML=`${result}
-    <details open><summary>分步解析</summary><ol>${q.steps.map(step=>`<li>${formatExplanation(step)}</li>`).join("")}</ol>
-    ${q.verification ? `<p><b>验算</b>　${formatExplanation(q.verification)}</p>` : ""}
-    <p class="note"><b>易错提醒</b>　${formatExplanation(q.note)}</p></details>
+    <details open><summary>分步解析</summary><ol>${steps.map(step=>`<li>${step}</li>`).join("")}</ol>
+    ${verification ? `<p><b>验算</b>　${verification}</p>` : ""}
+    <p class="note"><b>易错提醒</b>　${note}</p></details>
     ${subjective(q)?subjectiveControls():""}
     ${graded?`<button class="primary" id="next">${index===list.length-1?"查看结果":"下一题"} ${icon("arrow")}</button>`:""}`;
 }

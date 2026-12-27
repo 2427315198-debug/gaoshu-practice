@@ -367,3 +367,116 @@ input.correct + small { color:#147545; }
 .quiz h2 + .work-label { display:block; }
 .list-info [role=status] { min-width:0; }
 .list-info .primary { flex:none; }
+/* 仅作用于题目页；行间公式保留自然尺寸，极窄窗口可在行内滚动。 */
+.textbook details li, .textbook details p, .textbook #clue { text-wrap: pretty; overflow-wrap: normal; }
+.textbook mtd { text-align: left; }
+.quiz.textbook math {
+  font-weight: normal;
+  letter-spacing: normal;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.textbook math[display="inline"] {
+  margin-inline: .12em;
+  font-size: 1.1em;
+}
+.textbook .formula math, .textbook .math-line math {
+  math-style: normal;
+  flex: none;
+}
+.textbook .math-line {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  overflow-x: auto;
+  padding: .22em 0;
+  margin: .48em 0;
+  font-size: clamp(17px, 4.6vw, 21px);
+  color: var(--text);
+}
+.textbook .math-answer {
+  display: block;
+  font-size: 14px;
+  padding: 14px 18px;
+}
+.textbook .math-answer .math-line {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(18px, 5vw, 24px);
+}
+.textbook details ol { margin: 18px 0 24px; padding-left: 1.45em; }
+.textbook details li { margin-top: 1.2em; }
+.textbook details li strong { display: block; margin-bottom: .2em; font-weight: 600; }
+.textbook details li .math-line:last-child { margin-bottom: 0; }
+.textbook details p:not(.note) {
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  padding-top: 16px;
+  font-size: inherit;
+}
+.textbook details p:not(.note) b { color: var(--blue); }
+.textbook #clue, .textbook .note { line-height: 1.95; }
+@media (max-width: 360px) {
+  .textbook .math-answer .math-line { font-size: 16px; }
+  .textbook .math-line { font-size: 16px; }
+}
+
+
+/* 原生 MathML 只在完整的项之间换行。长题干和复杂选项使用独立行。 */
+.textbook .formula { column-gap: 24px; }
+.textbook .formula math { margin: 0; }
+.textbook .math-line.derivation {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .55em .25em;
+  padding-block: .32em;
+}
+.textbook .derivation math { margin: 0; }
+.textbook math mtext { font-size: .85em; }
+.textbook .math-answer { text-align: center; line-height: 1.95; font-size: 16px; }
+.textbook .math-answer > b { display: block; text-align: left; font-size: 14px; }
+.textbook .math-answer .math-line { color: inherit; }
+.textbook .result span { min-width: 0; }
+.textbook .blank-result { display: inline-block; margin: .3em .1em; }
+.textbook .options button { font-family: inherit; font-size: 17px; }
+.textbook .options math { font-size: 1.24em; }
+
+.textbook .options:has(mfrac, munder, msubsup) button { min-height: 86px; }
+.textbook details li:has(> .math-line:first-child) > .math-line:first-child { display: inline-flex; width: 100%; vertical-align: middle; }
+.textbook h2 math[display="inline"] { vertical-align: baseline; }
+.textbook .formula:has(mtable) mtd { padding: .24em .4em; }
+.textbook .formula:has(mtable) mtd:first-child { padding-left: 0; }
+.textbook .formula:has(mtable) mtd:last-child { padding-right: 0; }
+@media (max-width: 700px) {
+  .textbook .options { grid-template-columns: 1fr; }
+  .textbook .options button { font-size: 16px; }
+  .textbook .options:has(mfrac, munder, msubsup) button { min-height: 70px; }
+  .textbook .formula:has(mtable) { font-size: clamp(17px, 5.15vw, 24px); }
+  .textbook .math-answer { font-size: 15px; }
+}
+
+.textbook .math-line, .textbook .formula, .textbook .options button { overflow-y: hidden; }
+.textbook .math-line, .textbook .formula { justify-content: safe center; }
+.textbook .derivation { line-height: normal; }
+.textbook .derivation math { padding-block: .08em; }
+.textbook .math-answer .math-line { margin-inline: auto; }
+.textbook h2, .textbook .note, .textbook #clue, .textbook details li { line-height: 1.98; }
+@media (max-width: 460px) {
+  .textbook .math-answer { padding-inline: 10px; }
+  .textbook .derivation { font-size: clamp(16px, 4.55vw, 20px); }
+  .textbook .options math { font-size: clamp(18px, 5.3vw, 21px); }
+}
+
+.textbook { container-type: inline-size; }
+.textbook .formula { font-size: clamp(18px, 7.3cqi, 29px); }
+.textbook:is([data-question="b1-3-52"],[data-question="b1-4-72"],[data-question="b1-5-97"]) .formula {
+  font-size: clamp(14.5px, 5.52cqi, 28px);
+}
+.textbook:is([data-question="b1-1-13.4"],[data-question="b1-3-52"],[data-question="b1-3-54.1"]) .derivation {
+  font-size: clamp(14px, 5.35cqi, 21px);
+}
+
+/* 双重乘积先展开再化简，此行保留同一对方括号。 */
+.textbook[data-question="b1-4-75.1"] details li:nth-child(3) .derivation { font-size: clamp(13.25px, 5cqi, 21px); }
+.textbook .math-answer > .derivation { padding-block: .4em; }
+.textbook .self-review h3 { text-wrap: balance; }
