@@ -1,0 +1,121 @@
+/* 引导式教学。仅对有样板的题目增加模式切换。 */
+.gd-modes,.gd-modes button,.gd-status,.gd-tools,.gd-bottom,.gd-choices button,
+.gd-choices b,.gd-reply strong,.gd-done,.gd-cta,.gd-review button,.gd-review span {
+  display:flex;
+  align-items:center;
+}
+.gd-modes {
+  width:fit-content; max-width:100%; margin:20px auto 24px;
+  gap:4px; border-radius:15px; padding:4px; background:#eff3f9;
+}
+.gd-modes button {
+  min-height:40px; padding:0 24px; border-radius:12px;
+  color:#50607a; gap:8px; font-size:15px; font-weight:550; justify-content:center;
+}
+.gd-modes button[aria-pressed=true] { background:white; color:#0068d5; box-shadow:0 2px 5px #163a6717; }
+.gd-body { border-top:1px solid var(--border); padding-top:24px; margin-top:18px; line-height:1.8; }
+.gd-body:focus,#gd-response:focus { outline:none; }
+.quiz:has(.gd-body) .formula { min-height:84px; padding:14px 0 5px; }
+.gd-status { color:#365270; font-size:15px; gap:12px; font-weight:550; flex-wrap:wrap; }
+.gd-status > span,.gd-done {
+  background:#ecf5ff; border-radius:9px; color:#0066cf; padding:3px 10px;
+  font-size:14px; font-weight:600; white-space:nowrap;
+}
+.gd-status small { color:#905311; margin-left:auto; font-weight:400; }
+.gd-track { display:flex; gap:6px; margin:14px 0 22px; }
+.gd-track i { flex:1; height:5px; border-radius:6px; background:#eaf0f7; }
+.gd-track .past { background:var(--blue); }
+.gd-track .now { background:#83c2ff; }
+.gd-body h3 { line-height:1.7; font-size:20px; font-weight:620; margin:0 0 16px; text-wrap:pretty; }
+.gd-choices { display:grid; gap:10px; }
+.gd-diagram {
+  display:block; width:min(100%,340px); margin:12px auto 0; border-radius:15px;
+  background:#f6faff; font:14px "Cambria Math","Microsoft YaHei",sans-serif; fill:#314f77;
+}
+.gd-choices button {
+  width:100%; text-align:left; min-height:58px; padding:10px 16px;
+  gap:14px; border:1px solid #dce4ef; border-radius:15px; line-height:1.6;
+}
+.gd-choices b {
+  flex:none; height:30px; width:30px; background:#f1f5fa; border-radius:50%;
+  color:#465c78; font:600 14px system-ui; justify-content:center;
+}
+.gd-choices .icon { margin-left:auto; }
+.gd-choices button.gd-yes { color:#106a44; border-color:#4ebd8d; background:#f0fbf6; }
+.gd-choices button.gd-no { color:#a8342d; border-color:#f4978b; background:#fff5f2; }
+.gd-choices .gd-yes b { background:#198356; color:#fff; }
+.gd-choices .gd-no b { background:#d64d41; color:#fff; }
+@media(hover:hover) {
+  .gd-choices button:enabled:not(.gd-no):hover { border-color:var(--blue); background:#f6faff; }
+  .gd-review button:hover { color:var(--blue); }
+}
+.textbook .gd-choices math { font-size:1.23em; math-style:normal; }
+.gd-choices button:has(mfrac,msubsup) { padding-block:14px; }
+.gd-tools,.gd-cta { gap:22px; margin:12px 0; }
+.gd-tools .link,.gd-cta .link { font-size:15px; min-height:42px; gap:6px; }
+.gd-tools [aria-expanded=true] { color:#004893; }
+#gd-help,.gd-reply { margin-top:10px; padding:15px 18px; border-radius:15px; color:#1f5188; background:#edf6ff; }
+.textbook #gd-help math { math-style:normal; font-size:1.2em; }
+.gd-reply strong { gap:6px; margin-bottom:4px; }
+.gd-reply small { display:block; margin-top:5px; }
+.gd-good,.gd-done { color:#096543; background:#ecf9f3; }
+.gd-try { color:#81460a; background:#fff7e9; }
+.gd-bottom { justify-content:space-between; margin-top:18px; padding-top:16px; border-top:1px solid var(--border); color:var(--muted); }
+.gd-bottom .back:disabled { opacity:.55; }
+.gd-again { background:#eaf4ff; color:#0066ca; padding:9px 22px; border-radius:26px; font-weight:550; }
+.gd-done { width:fit-content; gap:6px; margin-bottom:14px; }
+.gd-finish h3 { margin-bottom:6px; font-size:24px; }
+.gd-finish > p { margin:0 0 18px; font-size:15px; }
+.gd-review { background:#f6f9fd; margin-top:24px; padding:16px 18px; border-radius:16px; }
+.gd-review h4 { margin:0 0 8px; }
+.gd-review button { width:100%; min-height:44px; gap:8px; justify-content:space-between; font-size:15px; text-align:left; }
+.gd-review button+button { border-top:1px solid #e5ebf4; }
+.gd-review span:last-child { font-size:13px; color:#61583e; white-space:nowrap; }
+@media(max-width:600px) {
+  .gd-modes { width:100%; margin:14px 0 18px; }
+  .gd-modes button { padding:0; flex:1; font-size:14px; gap:5px; }
+  .gd-body { padding-top:17px; margin-top:14px; font-size:15px; }
+  .gd-body h3 { font-size:17px; margin-bottom:13px; }
+  .gd-status { gap:6px 9px; font-size:14px; }
+  .gd-status > span { padding:3px 7px; font-size:13px; }
+  .gd-track { margin:12px 0 16px; gap:4px; }
+  .gd-choices button { padding:10px 11px; gap:10px; min-height:54px; }
+  .gd-choices b { width:26px; height:26px; font-size:13px; }
+  .gd-choices .icon { width:16px; }
+  .gd-tools,.gd-cta { margin:9px 0; gap:18px; }
+  .gd-tools .link { font-size:14px; }
+  #gd-help,.gd-reply,.gd-review { padding:12px; }
+  .gd-finish h3 { font-size:21px; }
+  .gd-review button { font-size:14px; }
+  .gd-cta { flex-wrap:wrap; gap:6px 16px; }
+  .gd-body .primary { font-size:14px; padding-inline:16px; gap:6px; }
+  .gd-finish > p { font-size:14px; }
+  .gd-bottom small { font-size:12px; }
+}
+@media(max-width:360px) {
+  .gd-choices button { padding-inline:8px; gap:6px; }
+  .textbook .gd-choices math,.textbook #gd-help math { font-size:1.12em; }
+  .gd-status small { font-size:11px; }
+}
+.gd-stats .row { display:flex; align-items:center; gap:8px; font-size:15px; }
+.gd-stats .row span:last-of-type { margin-left:auto; white-space:nowrap; color:#0065ca; }
+.gd-stats .row .icon { margin-left:0; }
+.gd-totals { font-size:14px; color:#365270; margin-top:16px; }
+.gd-original { margin:0 0 18px; padding:12px; background:#f5f9ff; }
+.gd-original summary { color:#005fbd; font-size:15px; }
+.gd-original div { display:flex; align-items:center; margin-top:10px; }
+.gd-original math { margin:0; }
+.gd-body math { math-style:normal; }
+.gd-body :is(.gd-reply,#gd-help,#gd-ask) { overflow-wrap:anywhere; }
+.gd-choices { grid-template-columns:minmax(0,1fr); }
+.gd-body .gd-diagram { margin:0 auto 14px; }
+@media(max-width:380px) {
+  .gd-body .gd-original { padding:8px; font-size:14px; }
+  .gd-stats .row { font-size:13px; }
+}
+.gd-plot { margin:0 auto 14px; text-align:center; color:#425975; font-size:13px; }
+.gd-plot .gd-diagram { margin-bottom:6px; }
+.gd-log > div { display:grid; grid-template-columns:1fr auto; gap:4px; padding:12px 0; border-bottom:1px solid var(--border); }
+.gd-log span { color:#00725a; font-size:14px; }
+.gd-log small { grid-column:1/-1; color:#49617c; }
+@media (max-width:380px) { .gd-log small { font-size:12px; } }

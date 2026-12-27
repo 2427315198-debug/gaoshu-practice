@@ -271,7 +271,7 @@ function showStats() {
       const list = group(i+1), count = completed(list);
       return `<button class="row c${i}" data-start="${i+1}">${title}${meter(count,list.length)}${count} / ${list.length} ${icon("right")}</button>`;
     }).join("")}
-    <p class="fine">进度包含原创题和已开放的试卷题，每道题提交或自评后只计一次。仅选择和数值填空计入正确率，表达式填空按步骤自评，重复提交按次统计。记录保存在本浏览器中。</p></div>`);
+    <p class="fine">进度包含原创题和已开放的试卷题，每道题提交或自评后只计一次。仅选择和数值填空计入正确率，表达式填空按步骤自评，重复提交按次统计。记录保存在本浏览器中。</p></div>${guide.statsPanel()}`);
 }
 function showMistakes() {
   const list = mistakes();
@@ -319,7 +319,7 @@ function start(mode) {
 }
 
 function resetResponse() {
-  Object.assign(session,{selection:null,graded:false,values:[],draft:"",revealed:false,rating:null});
+  Object.assign(session,{selection:null,graded:false,values:[],draft:"",revealed:false,rating:null,guiding:false,guide:null});
 }
 const current = () => session.list[session.index];
 
@@ -371,20 +371,23 @@ function renderQuestion() {
   const q = current();
   const view = viewFor(q);
   const formula = view?.formula ?? q.formula;
+  const guided = session.guiding && guideLessons[q.id];
   show(`<div class="between">${back}<span>${title}</span></div>
     <div class="sheet quiz${view ? " textbook" : ""}" data-question="${q.id}">
       <div class="between"><b>第 ${index+1} / ${list.length} 题</b><span>${typeNames[typeOf(q)]} · ${q.level}</span></div>
       ${meter(index+Number(graded),list.length)}
+      ${guide.modes(q)}
       <div class="between question-head"><p class="topic">${sourceLabel(q)} · 第 ${q.chapter} 章 / ${q.topic}</p>${star(q)}</div>
       <h2>${view?.prompt ?? q.prompt}</h2>
       ${formula ? `<div class="formula" tabindex="0" aria-label="题目公式">${formula}</div>` : ""}
-      ${answerArea(q, view)}
+      ${guided ? guide.body(q) : `${answerArea(q, view)}
       <div id="controls" class="between">
         <button class="link" id="hint" aria-expanded="false" aria-controls="clue">${icon("bulb")}解题提示</button>
         <button class="primary" id="grade" ${ready(q)?"":"disabled"}>${subjective(q)?"查看参考解答":"提交答案"}</button>
       </div>
-      <p id="clue" hidden>${view?.hint ?? q.hint}</p><div id="feedback" aria-live="polite"></div>
+      <p id="clue" hidden>${view?.hint ?? q.hint}</p><div id="feedback" aria-live="polite"></div>`}
     </div>`);
+  if (guided) return;
   document.querySelectorAll("[data-blank]").forEach((field,i)=>field.value=session.values[i]||"");
   if ($("#draft")) $("#draft").value=session.draft;
   if (graded || session.revealed) feedback(q);
@@ -393,7 +396,7 @@ function renderQuestion() {
 // 仅在客观题提交有效答案或主观题明确自评后写入一次记录。
 function grade(rating) {
   const q=current();
-  if (!q || session.graded || !ready(q)) return;
+  if (!q || session.guiding || session.graded || !ready(q)) return;
   if (subjective(q)) {
     if (!session.revealed) {
       session.revealed=true;
@@ -473,15 +476,18 @@ function feedback(q) {
     result=`<div class="result ${right?"correct":"incorrect"}">
       ${icon(right?"check":"close")}<span>${right?"回答正确":"回答错误，已加入错题本"} · 正确答案 ${answer}</span></div>`;
   }
+  $("#feedback").innerHTML=`${result}
+    ${solution(q,view)}
+    ${subjective(q)?subjectiveControls():""}
+    ${graded?`<button class="primary" id="next">${index===list.length-1?"查看结果":"下一题"} ${icon("arrow")}</button>`:""}`;
+}
+function solution(q,view,expanded=true) {
   const steps = view?.steps ?? q.steps;
   const verification = view?.verification ?? q.verification;
   const note = view?.note ?? q.note;
-  $("#feedback").innerHTML=`${result}
-    <details open><summary>分步解析</summary><ol>${steps.map(step=>`<li>${step}</li>`).join("")}</ol>
+  return `<details ${expanded?"open":""}><summary>${expanded?"分步解析":"查看完整解析"}</summary><ol>${steps.map(step=>`<li>${step}</li>`).join("")}</ol>
     ${verification ? `<p><b>验算</b>　${verification}</p>` : ""}
-    <p class="note"><b>易错提醒</b>　${note}</p></details>
-    ${subjective(q)?subjectiveControls():""}
-    ${graded?`<button class="primary" id="next">${index===list.length-1?"查看结果":"下一题"} ${icon("arrow")}</button>`:""}`;
+    <p class="note"><b>易错提醒</b>　${note}</p></details>`;
 }
 function nextQuestion() {
   if (!session.graded) return;
@@ -553,7 +559,8 @@ document.addEventListener("click",event=>{
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
   const {start:mode,filter:choice,pick} = button.dataset;
-  if (button.dataset.sprintFilter) sprint.change(button);
+  if (button.dataset.guide) guide.act(button);
+  else if (button.dataset.sprintFilter) sprint.change(button);
   else if (button.dataset.star) toggleSaved(button);
   else if (button.dataset.turn) {
     query.page+=Number(button.dataset.turn);

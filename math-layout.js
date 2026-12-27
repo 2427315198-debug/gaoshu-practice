@@ -499,5 +499,7 @@ const textbookLayout = (() => {
     cache.set(q,view);
     return view;
   }
+  // 仅给内置教学数据中显式标记的公式使用，与原题的分词逻辑一致。
+  layout.inline = source => math(expression(source).map(part=>part.html).join(""));
   return layout;
 })();
