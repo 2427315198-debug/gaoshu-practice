@@ -284,7 +284,11 @@ function showMistakes() {
 
 function start(mode) {
   let list, title, back = backLink();
-  if (mode === "random") {
+  if (mode.startsWith("sprint:")) {
+    const practice = sprint.practice(mode);
+    if (!practice) return;
+    ({list,title,back} = practice);
+  } else if (mode === "random") {
     list = [...playable];
     for (let i=list.length-1;i>0;i--) {
       const j = Math.floor(Math.random()*(i+1));
@@ -500,20 +504,24 @@ function summary() {
 function route() {
   let page = location.hash.slice(1);
   const library = /^(papers|paper[1-6]|originals|favorites)$/.test(page);
-  if ((!library && !["chapters","stats","mistakes","practice"].includes(page)) || (page==="practice" && !session)) page = "home";
+  const isSprint = page==="sprint" || page.startsWith("sprint/");
+  if ((!library && !isSprint && !["chapters","stats","mistakes","practice"].includes(page)) || (page==="practice" && !session)) page = "home";
   const home = page==="home" || page==="chapters";
   $("#home").hidden = !home;
   panel.hidden = home;
   panel.classList.toggle("library",library);
+  panel.classList.toggle("sprint",isSprint);
+  const sprintActive = isSprint || (page==="practice" && session.mode.startsWith("sprint:"));
   document.querySelectorAll("nav a").forEach(a => {
-    if (a.hash==="#"+(library?"papers":page)) a.setAttribute("aria-current","page");
+    if (a.hash==="#"+(sprintActive?"sprint":library?"papers":page)) a.setAttribute("aria-current","page");
     else a.removeAttribute("aria-current");
   });
   if (home) {
     dashboard();
     if (page==="chapters") $("#chapters").scrollIntoView();
     else window.scrollTo(0,0);
-  } else if (library) showLibrary(page);
+  } else if (isSprint) sprint.open(page);
+  else if (library) showLibrary(page);
   else if (page==="stats") showStats();
   else if (page==="mistakes") showMistakes();
   else if (session.index===session.list.length) summary();
@@ -521,6 +529,7 @@ function route() {
 }
 
 panel.addEventListener("change",({target})=>{
+  if (target.dataset.sprintFilter) return sprint.change(target);
   if (!target.dataset.query) return;
   query[target.dataset.query]=target.value;
   query.page=1;
@@ -544,7 +553,8 @@ document.addEventListener("click",event=>{
   const button = event.target.closest("button");
   if (!button || button.disabled) return;
   const {start:mode,filter:choice,pick} = button.dataset;
-  if (button.dataset.star) toggleSaved(button);
+  if (button.dataset.sprintFilter) sprint.change(button);
+  else if (button.dataset.star) toggleSaved(button);
   else if (button.dataset.turn) {
     query.page+=Number(button.dataset.turn);
     renderCatalog();
