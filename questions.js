@@ -296,6 +296,14 @@ const topicIndex = [
   [6, "绕y轴的旋转体体积", "36.2 57.3"],
 ];
 
+const paperContent = [
+  typeof paper1Units === "undefined" ? {} : paper1Units,
+  typeof paper2Units === "undefined" ? {} : paper2Units,
+  typeof paper3Units === "undefined" ? {} : paper3Units,
+  typeof paper4Units === "undefined" ? {} : paper4Units,
+  typeof paper5Units === "undefined" ? {} : paper5Units,
+  typeof paper6Units === "undefined" ? {} : paper6Units,
+];
 const paperIndex = topicIndex.flatMap(([chapter, topic, numbers]) => {
   return numbers.split(" ").map(ref => {
     const [number, part] = ref.split(".").map(Number);
@@ -305,7 +313,7 @@ const paperIndex = topicIndex.flatMap(([chapter, topic, numbers]) => {
     const type = pos < choices ? "choice" : pos < 2*choices ? "fill"
       : [35,77,97,117].includes(number) ? "proof" : "calculation";
     const id = `b1-${paper}-${ref}`;
-    const content = paper === 1 && typeof paper1Units !== "undefined" ? paper1Units[id] : undefined;
+    const content = paperContent[paper-1]?.[id];
     return { id, paper, number, part, chapter, topic, type, pending: true, ...content };
   });
 }).sort((a,b) => a.number - b.number || (a.part || 0) - (b.part || 0));

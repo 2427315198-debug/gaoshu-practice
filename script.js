@@ -132,7 +132,7 @@ function backLink(target="home",label="返回首页") {
 // 目录允许提前收藏。所有学习入口和统计只使用已开放的题目。
 const typeNames = {choice:"选择题", fill:"填空题", calculation:"计算题", proof:"证明题"};
 const typeOf = q => q.type || "choice";
-const subjective = q => ["calculation","proof"].includes(typeOf(q));
+const subjective = q => q.gradingMode==="self" || ["calculation","proof"].includes(typeOf(q));
 const ratings = ["未掌握","部分掌握","已掌握"];
 const catalog = [...questions, ...paperIndex];
 const playable = catalog.filter(q => !q.pending);
@@ -180,7 +180,7 @@ function matches() {
 }
 function statusOf(q) {
   const record=state.history[q.id];
-  if (q.pending) return "待更新";
+  if (q.pending) return q.reviewStatus==="verify" ? "待核验" : "待更新";
   if (!record) return "未练习";
   if (subjective(q)) return ratings[record.lastRating];
   return record.wrong?"待复习":"已答对";
@@ -199,7 +199,7 @@ function showLibrary(page) {
   const title = archives?"历年试卷":page==="originals"?"原创练习":"我的收藏";
   show(`${backLink()}<h2>${title}</h2>
     <div class="library-tabs">${tabs.map(([target,label])=>`<a href="#${target}" ${(target==="papers"?archives:page===target)?'aria-current="page"':""}>${label}</a>`).join("")}</div>
-    ${archives ? `<p class="subtitle">第一套已开放 ${paperIndex.filter(q=>q.paper===1 && !q.pending).length} 个练习单元。待更新的题目可以先收藏。</p>
+    ${archives ? `<p class="subtitle">六套试卷共开放 ${paperIndex.filter(q=>!q.pending).length} 个练习单元。待更新和待核验的题目可先收藏。</p>
     <div class="paper-grid">${papers.map(({first,last},i)=>{
       const active=selected===i+1;
       const entries=paperIndex.filter(q=>q.paper===i+1);
@@ -225,21 +225,24 @@ function showLibrary(page) {
 }
 function renderCatalog() {
   const result=matches(), available=result.filter(q=>!q.pending);
+  const held=result.filter(q=>q.reviewStatus==="verify").length;
+  const waiting=result.length-available.length-held;
+  const progress=[available.length && `已练 ${completed(available)} / ${available.length} 题`, held && `${held} 项待核验`, waiting && `${waiting} 项待更新`].filter(Boolean).join(" · ");
   const pages=Math.max(1,Math.ceil(result.length/pageSize));
   query.page=Math.min(pages,Math.max(1,query.page));
   const from=(query.page-1)*pageSize;
   const savedEmpty=libraryPage==="favorites" && !state.favorites.length;
   if ($("#savedCount")) $("#savedCount").textContent=state.favorites.length;
   $("#rows").innerHTML=`<div class="between list-info">
-    <span role="status">${available.length?`已练 ${completed(available)} / ${available.length} 题`:""}${result.length>available.length?`${available.length?" · ":""}${result.length-available.length} 项待更新`:""}${result.length?"":"0 项"}</span>
+    <span role="status">${progress || "0 项"}</span>
     ${available.length?'<button class="primary" data-start="filtered">开始练习</button>':archivesLink()}</div>
     ${available.length?meter(completed(available),available.length):""}
     ${result.slice(from,from+pageSize).map(q=>{
       const tag=q.pending?"div":"button";
       return `<div class="listing">
         <${tag} class="item" ${q.pending?"":`data-start="item-${q.id}"`}>
-          <span><small>${sourceLabel(q)}　·　${typeNames[typeOf(q)]}</small>
-          <strong>${q.topic}</strong></span>
+          ${q.reviewStatus==="verify" ? `<span><strong>${sourceLabel(q)}</strong></span>` :
+            `<span><small>${sourceLabel(q)}　·　${typeNames[typeOf(q)]}</small><strong>${q.topic}</strong></span>`}
           <span class="item-state">${statusOf(q)}${q.pending?"":icon("right")}</span>
         </${tag}>${star(q)}</div>`;
     }).join("") || `<div class="empty">${savedEmpty?"点击题目旁的星标，就能在这里找到它。":"没有符合条件的题目，请调整筛选条件。"}</div>`}
@@ -268,7 +271,7 @@ function showStats() {
       const list = group(i+1), count = completed(list);
       return `<button class="row c${i}" data-start="${i+1}">${title}${meter(count,list.length)}${count} / ${list.length} ${icon("right")}</button>`;
     }).join("")}
-    <p class="fine">进度包含原创题和已开放的试卷题，每道题提交或自评后只计一次。仅选择和填空计入正确率，重复提交按次统计。记录保存在本浏览器中。</p></div>`);
+    <p class="fine">进度包含原创题和已开放的试卷题，每道题提交或自评后只计一次。仅选择和数值填空计入正确率，表达式填空按步骤自评，重复提交按次统计。记录保存在本浏览器中。</p></div>`);
 }
 function showMistakes() {
   const list = mistakes();
@@ -334,7 +337,7 @@ function sameValue(raw,answer) {
   return !!(value && expected && value[0]*expected[1]===value[1]*expected[0]);
 }
 function answerArea(q) {
-  if (subjective(q)) return `<label class="work-label" for="draft">我的解题过程</label>
+  if (subjective(q)) return `<label class="work-label" for="draft">${q.type==="fill"?"表达式填空 · 对照答案自评":"我的解题过程"}</label>
     <textarea id="draft" rows="4" placeholder="在这里写下思路，或在纸上作答后查看解析。"></textarea>
     <small class="guidance">对照参考步骤后自评。草稿仅保留到本题结束。</small>`;
   if (q.type==="fill") return `<div class="blanks">${q.blanks.map(({label},i)=>`

@@ -358,3 +358,12 @@ input.correct + small { color:#147545; }
   .self-review button { font-size:13px; }
   .item { padding:12px 0; }
 }
+
+/* 卷面行内公式在窄屏内独立滚动，保留分式和分段函数的高度。 */
+.quiz h2 .expr { display:inline-block; vertical-align:middle; max-width:100%; overflow-x:auto; padding:.22em .12em; font-weight:400; }
+.expr math { white-space:nowrap; }
+.quiz h2 + .blanks, .quiz h2 + .work-label { margin-top:20px; }
+.quiz h2 { overflow-wrap:anywhere; }
+.quiz h2 + .work-label { display:block; }
+.list-info [role=status] { min-width:0; }
+.list-info .primary { flex:none; }
