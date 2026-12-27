@@ -81,13 +81,13 @@ function day(offset=0) {
 function stats() {
   let streak = 0, offset = state.days.includes(day()) ? 0 : -1;
   while (state.days.includes(day(offset--))) streak++;
-  const entries = questions.filter(q=>!subjective(q)).map(q => state.history[q.id]).filter(Boolean);
+  const entries = playable.filter(q=>!subjective(q)).map(q => state.history[q.id]).filter(Boolean);
   const total = entries.reduce((n,entry) => n+entry.count,0);
   const correct = entries.reduce((n,entry) => n+entry.correct,0);
-  return { done: completed(questions), total, correct, streak, rate: total ? Math.round(correct*100/total)+"%" : "—" };
+  return { done: completed(playable), total, correct, streak, rate: total ? Math.round(correct*100/total)+"%" : "—" };
 }
-const mistakes = () => questions.filter(q => state.history[q.id]?.wrong);
-const group = n => questions.filter(q => q.chapter === n);
+const mistakes = () => playable.filter(q => state.history[q.id]?.wrong);
+const group = n => playable.filter(q => q.chapter === n);
 const completed = list => list.filter(q => state.history[q.id]).length;
 const meter = (done,total) => `<span class="meter"><i style="width:${100*done/total}%"></i></span>`;
 let filter = "all";
@@ -107,13 +107,13 @@ function renderCards() {
 function dashboard() {
   const {done,rate,streak} = stats();
   $("#overview").innerHTML = [
-    ["book","已刷题目",done,"/ "+questions.length,"stats"],
+    ["book","已刷题目",done,"/ "+playable.length,"stats"],
     ["target","客观题正确率",rate,"","stats"],
     ["flag","待复习错题",mistakes().length,"道","mistakes"],
     ["fire","连续学习",streak,"天","stats"]
   ].map(([symbol,name,value,unit,route],i)=>`<a class="stat c${[0,2,1,3][i]}" href="#${route}">
     <span class="badge">${icon(symbol)}</span><span>${name}<strong>${value} <small>${unit}</small></strong></span></a>`).join("");
-  $("#begin span").textContent = (done && done<questions.length) ? "继续刷题" : "开始刷题";
+  $("#begin span").textContent = (done && done<playable.length) ? "继续刷题" : "开始刷题";
   renderCards();
 }
 
@@ -129,12 +129,13 @@ function backLink(target="home",label="返回首页") {
   return `<a class="back" href="#${target}">${icon("back")}${label}</a>`;
 }
 
-// 原卷目录和可作答题目分开。目录可以筛选与收藏，不参与抽题和学习统计。
+// 目录允许提前收藏。所有学习入口和统计只使用已开放的题目。
 const typeNames = {choice:"选择题", fill:"填空题", calculation:"计算题", proof:"证明题"};
 const typeOf = q => q.type || "choice";
 const subjective = q => ["calculation","proof"].includes(typeOf(q));
 const ratings = ["未掌握","部分掌握","已掌握"];
 const catalog = [...questions, ...paperIndex];
+const playable = catalog.filter(q => !q.pending);
 const two = n => String(n).padStart(2,"0");
 const sourceLabel = q => q.paper
   ? `卷 ${two(q.paper)} · 第 ${q.number} 题${q.part ? "（"+q.part+"）" : ""}`
@@ -198,7 +199,7 @@ function showLibrary(page) {
   const title = archives?"历年试卷":page==="originals"?"原创练习":"我的收藏";
   show(`${backLink()}<h2>${title}</h2>
     <div class="library-tabs">${tabs.map(([target,label])=>`<a href="#${target}" ${(target==="papers"?archives:page===target)?'aria-current="page"':""}>${label}</a>`).join("")}</div>
-    ${archives ? `<p class="subtitle">六套试卷已整理题号和考点，题目内容待更新。现在可以筛选和收藏。</p>
+    ${archives ? `<p class="subtitle">第一套已开放 ${paperIndex.filter(q=>q.paper===1 && !q.pending).length} 个练习单元。待更新的题目可以先收藏。</p>
     <div class="paper-grid">${papers.map(({first,last},i)=>{
       const active=selected===i+1;
       const entries=paperIndex.filter(q=>q.paper===i+1);
@@ -206,8 +207,8 @@ function showLibrary(page) {
       return `<a class="paper c${i}" href="#paper${i+1}" ${active?'aria-current="true"':""}>
         <span class="badge">${icon("paper")}</span>
         <span><strong>试卷 ${two(i+1)}</strong><small>第 ${first}–${last} 题</small></span>
-        <span class="paper-status">${open.length?"已开放":"待更新"}</span>
-        <span class="paper-progress">${meter(completed(open),entries.length)}已练 ${completed(open)} / ${entries.length}</span></a>`;
+        <span class="paper-status">${!open.length?"待更新":open.length===entries.length?"已开放":"部分开放"}</span>
+        <span class="paper-progress">${meter(completed(open),open.length || entries.length)}已练 ${completed(open)} / ${open.length || entries.length}</span></a>`;
     }).join("")}</div>` : ""}
     <div id="catalog">
       <div class="between"><h3>${selected?`试卷 ${two(selected)}`:archives?"全部试卷":"筛选题目"}</h3>
@@ -253,10 +254,10 @@ function renderCatalog() {
 }
 function showStats() {
   const {done,total,correct,rate,streak} = stats();
-  const counts=ratings.map((_,i)=>questions.filter(subjective)
+  const counts=ratings.map((_,i)=>playable.filter(subjective)
     .reduce((n,q)=>n+(state.history[q.id]?.reviews?.[i]||0),0));
   show(`${backLink()}<h2>学习统计</h2>
-    <div class="sheet"><h3>已练习 ${done} / ${questions.length} 道题</h3>
+    <div class="sheet"><h3>已练习 ${done} / ${playable.length} 道题</h3>
     <p>连续学习 ${streak} 天　·　<a href="#favorites">我的收藏 ${state.favorites.length} →</a></p>
     <div class="reports">
       <section><b>客观题正确率</b><strong>${rate}</strong>提交 ${total} 次，答对 ${correct} 次</section>
@@ -267,13 +268,13 @@ function showStats() {
       const list = group(i+1), count = completed(list);
       return `<button class="row c${i}" data-start="${i+1}">${title}${meter(count,list.length)}${count} / ${list.length} ${icon("right")}</button>`;
     }).join("")}
-    <p class="fine">进度只统计已提交答案或完成自评的不同题目。仅选择和填空计入正确率，重复提交按次统计。记录保存在本浏览器中。</p></div>`);
+    <p class="fine">进度包含原创题和已开放的试卷题，每道题提交或自评后只计一次。仅选择和填空计入正确率，重复提交按次统计。记录保存在本浏览器中。</p></div>`);
 }
 function showMistakes() {
   const list = mistakes();
   show(`${backLink()}<h2>错题本</h2><div class="sheet">${list.length ? `
     <h3>待复习 · ${list.length} 道</h3><p>重新答对或自评为“已掌握”后，题目会自动移出。</p>
-    ${list.map(q=>`<button class="row" data-start="q${q.id}">${typeNames[typeOf(q)]} · ${q.topic}${icon("right")}</button>`).join("")}
+    ${list.map(q=>`<button class="row" data-start="q${q.id}">${q.paper ? sourceLabel(q)+" · " : ""}${typeNames[typeOf(q)]} · ${q.topic}${icon("right")}</button>`).join("")}
     <button class="primary" data-start="wrong">全部重练 ${icon("arrow")}</button>` :
     '<h3>暂无待复习的题目</h3><p>答错或自评尚未掌握的题目会收录在这里。</p><button data-start="all" class="primary">开始刷题</button>'}</div>`);
 }
@@ -281,7 +282,7 @@ function showMistakes() {
 function start(mode) {
   let list, title, back = backLink();
   if (mode === "random") {
-    list = [...questions];
+    list = [...playable];
     for (let i=list.length-1;i>0;i--) {
       const j = Math.floor(Math.random()*(i+1));
       [list[i],list[j]] = [list[j],list[i]];
@@ -289,15 +290,15 @@ function start(mode) {
     title = "随机刷题";
   } else if (mode==="filtered" || mode.startsWith("item-")) {
     list = matches().filter(q => !q.pending && (mode==="filtered" || "item-"+q.id===mode));
-    title = libraryPage==="favorites"?"收藏练习":"原创练习";
+    title = libraryPage==="favorites" ? "收藏练习" : libraryPage==="originals" ? "原创练习" : "历年试卷";
     back = backLink(libraryPage,"返回题目列表");
   } else if (mode==="wrong" || mode.startsWith("q")) {
-    list = mode==="wrong" ? mistakes() : questions.filter(q=>"q"+q.id===mode);
+    list = mode==="wrong" ? mistakes() : playable.filter(q=>"q"+q.id===mode);
     title = "错题重练";
     back = backLink("mistakes","返回错题本");
   } else {
     const all = mode === "all";
-    list = all ? questions : group(Number(mode));
+    list = all ? playable : group(Number(mode));
     const pending = list.filter(q=>!state.history[q.id]);
     if (pending.length) list = pending;
     title = all ? "综合练习" : chapters[Number(mode)-1][0];
@@ -349,6 +350,11 @@ function ready(q) {
   if (q.type==="fill") return q.blanks.every((_,i)=>session.values[i]?.trim());
   return session.selection!==null;
 }
+// 解析里的纯文本指数使用上标。题干和选项中的 MathML 保持原样。
+function formatExplanation(text) {
+  return text.replace(/\^\(([^()]+(?:\([^()]+\))?)\)|\^([a-z])/g,
+    (_,group,letter) => `<sup>${group || letter}</sup>`);
+}
 function renderQuestion() {
   const {list,title,index,back,graded} = session;
   const q = current();
@@ -357,13 +363,14 @@ function renderQuestion() {
       <div class="between"><b>第 ${index+1} / ${list.length} 题</b><span>${typeNames[typeOf(q)]} · ${q.level}</span></div>
       ${meter(index+Number(graded),list.length)}
       <div class="between question-head"><p class="topic">${sourceLabel(q)} · 第 ${q.chapter} 章 / ${q.topic}</p>${star(q)}</div>
-      <h2>${q.prompt}</h2><div class="formula" tabindex="0" aria-label="题目公式">${q.formula}</div>
+      <h2>${q.prompt}</h2>
+      ${q.formula ? `<div class="formula" tabindex="0" aria-label="题目公式">${q.formula}</div>` : ""}
       ${answerArea(q)}
       <div id="controls" class="between">
         <button class="link" id="hint" aria-expanded="false" aria-controls="clue">${icon("bulb")}解题提示</button>
         <button class="primary" id="grade" ${ready(q)?"":"disabled"}>${subjective(q)?"查看参考解答":"提交答案"}</button>
       </div>
-      <p id="clue" hidden>${q.hint}</p><div id="feedback" aria-live="polite"></div>
+      <p id="clue" hidden>${formatExplanation(q.hint)}</p><div id="feedback" aria-live="polite"></div>
     </div>`);
   document.querySelectorAll("[data-blank]").forEach((field,i)=>field.value=session.values[i]||"");
   if ($("#draft")) $("#draft").value=session.draft;
@@ -432,7 +439,7 @@ function feedback(q) {
   let result;
   if (subjective(q)) {
     $("#draft").readOnly=true;
-    result=`<div class="result neutral">参考结论　${q.result}</div>`;
+    result=`<div class="result neutral">参考结论　${formatExplanation(q.result)}</div>`;
   } else {
     const right=isCorrect(q);
     const answer=q.type==="fill"?q.blanks.map(b=>b.label+" = "+b.answer).join("，"):letters[q.answer];
@@ -452,8 +459,9 @@ function feedback(q) {
       ${icon(right?"check":"close")}<span>${right?"回答正确":"回答错误，已加入错题本"} · 正确答案 ${answer}</span></div>`;
   }
   $("#feedback").innerHTML=`${result}
-    <details open><summary>分步解析</summary><ol>${q.steps.map(step=>`<li>${step}</li>`).join("")}</ol>
-    <p class="note"><b>易错提醒</b>　${q.note}</p></details>
+    <details open><summary>分步解析</summary><ol>${q.steps.map(step=>`<li>${formatExplanation(step)}</li>`).join("")}</ol>
+    ${q.verification ? `<p><b>验算</b>　${formatExplanation(q.verification)}</p>` : ""}
+    <p class="note"><b>易错提醒</b>　${formatExplanation(q.note)}</p></details>
     ${subjective(q)?subjectiveControls():""}
     ${graded?`<button class="primary" id="next">${index===list.length-1?"查看结果":"下一题"} ${icon("arrow")}</button>`:""}`;
 }

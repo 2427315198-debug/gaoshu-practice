@@ -216,7 +216,7 @@ const questions = (() => {
   ];
 })();
 
-// 仅保存试卷目录。不包含试题正文、公式、选项或答案。
+// 用稳定的目录 ID 合并已校对内容，保留原有收藏和学习记录。
 // 题号使用字符串，避免 16.1 和 16.10 这样的编号发生冲突。
 const papers = [
   { first: 1, last: 18, choices: 6 },
@@ -304,6 +304,8 @@ const paperIndex = topicIndex.flatMap(([chapter, topic, numbers]) => {
     const pos = number - first;
     const type = pos < choices ? "choice" : pos < 2*choices ? "fill"
       : [35,77,97,117].includes(number) ? "proof" : "calculation";
-    return { id: `b1-${paper}-${ref}`, paper, number, part, chapter, topic, type, pending: true };
+    const id = `b1-${paper}-${ref}`;
+    const content = paper === 1 && typeof paper1Units !== "undefined" ? paper1Units[id] : undefined;
+    return { id, paper, number, part, chapter, topic, type, pending: true, ...content };
   });
 }).sort((a,b) => a.number - b.number || (a.part || 0) - (b.part || 0));
